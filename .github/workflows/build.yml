@@ -1,0 +1,31 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install NDK and CMake
+        run: |
+          SM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | $SM --licenses > /dev/null || true
+          $SM "ndk;25.2.9519653" "cmake;3.22.1"
+      - name: Create keystore
+        run: |
+          keytool -genkeypair -keystore app/release.jks -alias key -keyalg RSA -keysize 2048 -validity 10000 -storepass android123 -keypass android123 -dname "CN=NetShield"
+          echo "storeFile=release.jks" > keystore.properties
+          echo "storePassword=android123" >> keystore.properties
+          echo "keyAlias=key" >> keystore.properties
+          echo "keyPassword=android123" >> keystore.properties
+      - name: Build
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: app/build/outputs/apk/release/*.apk
