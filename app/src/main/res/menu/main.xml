@@ -79,4 +79,8 @@
     <item
         android:id="@+id/menu_apps"
         android:title="@string/menu_apps"/>
+    <item
+        android:id="@+id/menu_data_usage"
+        android:title="@string/menu_data_usage"
+        android:showAsAction="never" />
 </menu>

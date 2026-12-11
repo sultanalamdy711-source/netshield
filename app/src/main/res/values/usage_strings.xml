@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="menu_data_usage">Data usage</string>
+    <string name="usage_title">Data usage</string>
+    <string name="usage_day">Day</string>
+    <string name="usage_week">Week</string>
+    <string name="usage_month">Month</string>
+    <string name="usage_total">Total</string>
+    <string name="usage_wifi">Wi-Fi</string>
+    <string name="usage_mobile">Mobile</string>
+    <string name="usage_need_access">Allow usage access to see per-app data usage</string>
+    <string name="usage_grant">Allow</string>
+</resources>

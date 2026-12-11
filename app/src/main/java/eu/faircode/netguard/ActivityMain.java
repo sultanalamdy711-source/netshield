@@ -942,6 +942,10 @@ public class ActivityMain extends AppCompatActivity implements SharedPreferences
                     Toast.makeText(this, R.string.msg_unavailable, Toast.LENGTH_SHORT).show();
                 return true;
 
+            case R.id.menu_data_usage:
+                startActivity(new Intent(this, ActivityDataUsage.class));
+                return true;
+
             case R.id.menu_settings:
                 startActivity(new Intent(this, ActivitySettings.class));
                 return true;

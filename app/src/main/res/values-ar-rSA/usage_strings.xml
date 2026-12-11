@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="menu_data_usage">استهلاك الإنترنت</string>
+    <string name="usage_title">استهلاك الإنترنت</string>
+    <string name="usage_day">يوم</string>
+    <string name="usage_week">أسبوع</string>
+    <string name="usage_month">شهر</string>
+    <string name="usage_total">الإجمالي</string>
+    <string name="usage_wifi">واي فاي</string>
+    <string name="usage_mobile">بيانات الجوال</string>
+    <string name="usage_need_access">اسمح بالوصول لبيانات الاستخدام لعرض استهلاك كل تطبيق</string>
+    <string name="usage_grant">سماح</string>
+</resources>
