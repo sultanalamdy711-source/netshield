@@ -121,10 +121,10 @@ public class ApplicationEx extends Application {
                 ViewCompat.requestApplyInsets(statusBarBackground);
 
                 SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
-                boolean dark = prefs.getBoolean("dark_theme", false);
+                boolean dark = prefs.getBoolean("dark_theme", true);
 
                 View content = activity.findViewById(android.R.id.content);
-                content.setBackgroundColor(dark ? Color.parseColor("#ff121212") : Color.WHITE);
+                content.setBackgroundColor(dark ? Color.parseColor("#ff0B1622") : Color.WHITE);
 
                 int initPadLeft = content.getPaddingLeft();
                 int initPadTop = content.getPaddingTop();

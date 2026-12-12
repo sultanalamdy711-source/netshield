@@ -51,7 +51,7 @@
                 android:entryValues="@array/themeValues"
                 android:key="theme" />
             <CheckBoxPreference
-                android:defaultValue="false"
+                android:defaultValue="true"
                 android:key="dark_theme"
                 android:title="@string/setting_dark" />
             <CheckBoxPreference

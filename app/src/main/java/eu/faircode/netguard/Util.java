@@ -499,7 +499,7 @@ public class Util {
 
     public static void setTheme(Context context) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        boolean dark = prefs.getBoolean("dark_theme", false);
+        boolean dark = prefs.getBoolean("dark_theme", true);
         String theme = prefs.getString("theme", "teal");
         if (theme.equals("teal"))
             context.setTheme(dark ? R.style.AppThemeTealDark : R.style.AppThemeTeal);

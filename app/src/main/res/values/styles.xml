@@ -51,11 +51,12 @@
     </style>
 
     <style name="AppThemeTealDark" parent="BaseThemeLight">
-        <item name="colorPrimary">@color/colorTealPrimary</item>
-        <item name="colorPrimaryDark">@color/colorTealPrimaryDark</item>
-        <item name="colorAccent">@color/colorTealAccent</item>
-        <item name="colorOn">@color/colorTealOn</item>
-        <item name="colorOff">@color/colorTealOff</item>
+        <item name="colorPrimary">@color/shieldPrimary</item>
+        <item name="colorPrimaryDark">@color/shieldPrimaryDark</item>
+        <item name="colorAccent">@color/shieldAccent</item>
+        <item name="colorOn">@color/shieldOn</item>
+        <item name="colorOff">@color/shieldOff</item>
+        <item name="android:windowBackground">@color/shieldBackground</item>
     </style>
 
     <style name="AppThemeBlue" parent="BaseThemeDark">

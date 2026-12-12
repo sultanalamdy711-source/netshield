@@ -8,12 +8,12 @@ android {
     compileSdkVersion = 36
 
     defaultConfig {
-        applicationId = "eu.faircode.netguard"
+        applicationId = "com.sultan.netshield"
         versionName = "2.337"
         minSdkVersion 23
         targetSdkVersion 36
         versionCode = 2026080101
-        archivesBaseName = "NetGuard-v$versionName"
+        archivesBaseName = "NetShield-v$versionName"
 
         externalNativeBuild {
             cmake {
