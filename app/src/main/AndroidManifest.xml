@@ -303,10 +303,5 @@
                 <action android:name="eu.faircode.netguard.LOCKDOWN_OFF" />
             </intent-filter>
         </receiver>
-        <activity
-            android:name=".ActivityDataUsage"
-            android:configChanges="orientation|screenSize"
-            android:label="@string/usage_title"
-            android:parentActivityName=".ActivityMain" />
     </application>
 </manifest>
