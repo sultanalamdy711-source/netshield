@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="menu_usage">استهلاك الإنترنت</string>
+    <string name="usage_title">استهلاك الإنترنت</string>
+    <string name="usage_today">اليوم</string>
+    <string name="usage_week">7 أيام</string>
+    <string name="usage_month">30 يومًا</string>
+    <string name="usage_wifi">واي فاي</string>
+    <string name="usage_mobile">بيانات الجوال</string>
+    <string name="usage_empty">لا يوجد استهلاك مسجل في هذه الفترة</string>
+    <string name="usage_removed">تطبيقات محذوفة</string>
+    <string name="usage_tethering">نقطة الاتصال / المشاركة</string>
+    <string name="usage_system">النظام</string>
+    <string name="usage_permission_text">لعرض استهلاك الإنترنت، فعّل هذا التطبيق من \"الوصول إلى بيانات الاستخدام\" في الإعدادات.</string>
+    <string name="usage_permission_button">فتح الإعدادات</string>
+</resources>

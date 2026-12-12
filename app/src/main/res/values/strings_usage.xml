@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="menu_usage">Data usage</string>
+    <string name="usage_title">Data usage</string>
+    <string name="usage_today">Today</string>
+    <string name="usage_week">7 days</string>
+    <string name="usage_month">30 days</string>
+    <string name="usage_wifi">Wi-Fi</string>
+    <string name="usage_mobile">Mobile</string>
+    <string name="usage_empty">No usage recorded for this period</string>
+    <string name="usage_removed">Removed apps</string>
+    <string name="usage_tethering">Hotspot / tethering</string>
+    <string name="usage_system">System</string>
+    <string name="usage_permission_text">To show data usage, allow this app under \"Usage access\" in settings.</string>
+    <string name="usage_permission_button">Open settings</string>
+</resources>

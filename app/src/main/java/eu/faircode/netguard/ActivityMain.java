@@ -932,6 +932,10 @@ public class ActivityMain extends AppCompatActivity implements SharedPreferences
                 menu_malware(item);
                 return true;
 
+            case R.id.menu_usage:
+                startActivity(new Intent(this, ActivityUsage.class));
+                return true;
+
             case R.id.menu_log:
                 if (Util.canFilter(this))
                     if (IAB.isPurchased(ActivityPro.SKU_LOG, this))
