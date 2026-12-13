@@ -7,10 +7,24 @@
     <string name="usage_month">30 days</string>
     <string name="usage_wifi">Wi-Fi</string>
     <string name="usage_mobile">Mobile</string>
+    <string name="usage_total">Total</string>
+    <string name="usage_download">Download</string>
+    <string name="usage_upload">Upload</string>
+    <string name="usage_all_networks">Mobile and Wi-Fi</string>
     <string name="usage_empty">No usage recorded for this period</string>
     <string name="usage_removed">Removed apps</string>
     <string name="usage_tethering">Hotspot / tethering</string>
     <string name="usage_system">System</string>
     <string name="usage_permission_text">To show data usage, allow this app under \"Usage access\" in settings.</string>
     <string name="usage_permission_button">Open settings</string>
+    <string name="usage_firewall">Firewall</string>
+    <string name="usage_fw_allowed">Network access allowed</string>
+    <string name="usage_fw_partial">Network access partly blocked</string>
+    <string name="usage_fw_blocked">Network access blocked</string>
+    <string name="usage_block_wifi">Block Wi-Fi</string>
+    <string name="usage_block_mobile">Block mobile data</string>
+    <string name="usage_app_info">App info</string>
+    <string name="usage_app_info_sub">Permissions, notifications, storage and other app details</string>
+    <string name="usage_first_installed">First installed</string>
+    <string name="usage_last_updated">Last updated</string>
 </resources>

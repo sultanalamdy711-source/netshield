@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="usage_bg">#0B1622</color>
+    <color name="usage_card">#0F2A43</color>
+    <color name="usage_card_alt">#12324F</color>
+    <color name="usage_track">#1E3A56</color>
+    <color name="usage_teal">#2DD4BF</color>
+    <color name="usage_blue">#38BDF8</color>
+    <color name="usage_text">#F1F5F9</color>
+    <color name="usage_text_dim">#94A3B8</color>
+</resources>

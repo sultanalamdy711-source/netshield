@@ -1,20 +1,15 @@
 package eu.faircode.netguard;
 
 /*
-    Data usage screen (today / 7 days / 30 days), per app and in total.
+    Data usage screen: hourly/daily chart, totals and per-app list.
     Part of the NetGuard fork, licensed under GPLv3 like the original.
 */
 
 import android.Manifest;
 import android.app.AppOpsManager;
-import android.app.usage.NetworkStats;
-import android.app.usage.NetworkStatsManager;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
-import android.graphics.drawable.Drawable;
-import android.net.ConnectivityManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -22,25 +17,24 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
 import android.provider.Settings;
-import android.telephony.TelephonyManager;
 import android.text.format.Formatter;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.ListView;
+import android.widget.ProgressBar;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -52,44 +46,27 @@ import java.util.concurrent.Executors;
 public class ActivityUsage extends AppCompatActivity {
     private static final String TAG = "NetGuard.Usage";
 
-    private static final int RANGE_DAY = 0;
-    private static final int RANGE_WEEK = 1;
-    private static final int RANGE_MONTH = 2;
-
-    // Special uids reported by NetworkStats (API 24+), written as literals for minSdk 23
-    private static final int UID_REMOVED = -4;
-    private static final int UID_TETHERING = -5;
-
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Handler handler = new Handler(Looper.getMainLooper());
 
-    // One map per range: uid -> {wifiBytes, mobileBytes}
-    private final List<Map<Integer, long[]>> data = new ArrayList<>();
-    private final Map<Integer, String> names = new HashMap<>();
-    private final Map<Integer, Drawable> icons = new HashMap<>();
+    private final Map<Integer, UsageData.Result> results = new HashMap<>();
+    private final Map<Integer, Map<Integer, long[]>> apps = new HashMap<>();
+    private final Map<Integer, UsageData.Label> labels = new HashMap<>();
 
-    private int range = RANGE_DAY;
+    private int range = UsageData.RANGE_DAY;
     private boolean destroyed = false;
 
     private View llPermission;
-    private View llContent;
-    private TextView tvTotal;
-    private TextView tvSplit;
-    private TextView tvEmpty;
     private ListView lvUsage;
+    private UsageChartView chart;
+    private UsageDonutView donut;
+    private TextView tvPeriod;
+    private TextView tvDown;
+    private TextView tvUp;
+    private TextView tvMobile;
+    private TextView tvWifi;
+    private TextView tvEmpty;
     private ItemAdapter adapter;
-
-    private static class Item {
-        int uid;
-        String name;
-        Drawable icon;
-        long wifi;
-        long mobile;
-
-        long total() {
-            return wifi + mobile;
-        }
-    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -101,13 +78,21 @@ public class ActivityUsage extends AppCompatActivity {
         getSupportActionBar().setDisplayHomeAsUpEnabled(true);
 
         llPermission = findViewById(R.id.llPermission);
-        llContent = findViewById(R.id.llContent);
-        tvTotal = findViewById(R.id.tvTotal);
-        tvSplit = findViewById(R.id.tvSplit);
-        tvEmpty = findViewById(R.id.tvEmpty);
         lvUsage = findViewById(R.id.lvUsage);
-        RadioGroup rgRange = findViewById(R.id.rgRange);
         Button btnGrant = findViewById(R.id.btnGrant);
+
+        View header = LayoutInflater.from(this).inflate(R.layout.usage_header, lvUsage, false);
+        lvUsage.addHeaderView(header, null, false);
+
+        chart = header.findViewById(R.id.chart);
+        donut = header.findViewById(R.id.donut);
+        tvPeriod = header.findViewById(R.id.tvPeriod);
+        tvDown = header.findViewById(R.id.tvDown);
+        tvUp = header.findViewById(R.id.tvUp);
+        tvMobile = header.findViewById(R.id.tvMobile);
+        tvWifi = header.findViewById(R.id.tvWifi);
+        tvEmpty = header.findViewById(R.id.tvEmpty);
+        RadioGroup rgRange = header.findViewById(R.id.rgRange);
 
         adapter = new ItemAdapter(this);
         lvUsage.setAdapter(adapter);
@@ -116,19 +101,27 @@ public class ActivityUsage extends AppCompatActivity {
             @Override
             public void onCheckedChanged(RadioGroup group, int checkedId) {
                 if (checkedId == R.id.rbWeek)
-                    range = RANGE_WEEK;
+                    range = UsageData.RANGE_WEEK;
                 else if (checkedId == R.id.rbMonth)
-                    range = RANGE_MONTH;
+                    range = UsageData.RANGE_MONTH;
                 else
-                    range = RANGE_DAY;
-                render();
+                    range = UsageData.RANGE_DAY;
+                request(range);
             }
         });
 
-        lvUsage.setOnItemClickListener(new android.widget.AdapterView.OnItemClickListener() {
+        lvUsage.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
-            public void onItemClick(android.widget.AdapterView<?> parent, View view, int position, long id) {
-                showDetails(adapter.getItem(position));
+            public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
+                Object o = parent.getItemAtPosition(position);
+                if (o instanceof UsageData.Item) {
+                    UsageData.Item item = (UsageData.Item) o;
+                    Intent intent = new Intent(ActivityUsage.this, ActivityUsageApp.class);
+                    intent.putExtra(ActivityUsageApp.EXTRA_UID, item.uid);
+                    intent.putExtra(ActivityUsageApp.EXTRA_NAME, item.name);
+                    intent.putExtra(ActivityUsageApp.EXTRA_RANGE, range);
+                    startActivity(intent);
+                }
             }
         });
 
@@ -145,11 +138,13 @@ public class ActivityUsage extends AppCompatActivity {
         super.onResume();
         if (hasUsagePermission()) {
             llPermission.setVisibility(View.GONE);
-            llContent.setVisibility(View.VISIBLE);
-            load();
+            lvUsage.setVisibility(View.VISIBLE);
+            results.clear();
+            apps.clear();
+            request(range);
         } else {
             llPermission.setVisibility(View.VISIBLE);
-            llContent.setVisibility(View.GONE);
+            lvUsage.setVisibility(View.GONE);
         }
     }
 
@@ -199,229 +194,125 @@ public class ActivityUsage extends AppCompatActivity {
         }
     }
 
-    private static long startOfDay(int daysAgo) {
-        Calendar cal = Calendar.getInstance();
-        cal.set(Calendar.HOUR_OF_DAY, 0);
-        cal.set(Calendar.MINUTE, 0);
-        cal.set(Calendar.SECOND, 0);
-        cal.set(Calendar.MILLISECOND, 0);
-        cal.add(Calendar.DAY_OF_YEAR, -daysAgo);
-        return cal.getTimeInMillis();
-    }
-
-    private void load() {
+    private void request(final int r) {
+        if (results.containsKey(r)) {
+            render();
+            return;
+        }
         final Context context = getApplicationContext();
         executor.submit(new Runnable() {
             @Override
             public void run() {
-                NetworkStatsManager nsm =
-                        (NetworkStatsManager) context.getSystemService(Context.NETWORK_STATS_SERVICE);
-                long end = System.currentTimeMillis();
+                final UsageData.Result result = UsageData.query(context, r, UsageData.ALL);
+                final Map<Integer, long[]> perApp = UsageData.perApp(context,
+                        UsageData.rangeStart(r), System.currentTimeMillis());
 
-                final List<Map<Integer, long[]>> result = new ArrayList<>();
-                result.add(query(context, nsm, startOfDay(0), end));  // today
-                result.add(query(context, nsm, startOfDay(6), end));  // last 7 days
-                result.add(query(context, nsm, startOfDay(29), end)); // last 30 days
-
-                final Map<Integer, String> newNames = new HashMap<>();
-                final Map<Integer, Drawable> newIcons = new HashMap<>();
-                for (Map<Integer, long[]> map : result)
-                    for (Integer uid : map.keySet())
-                        if (!newNames.containsKey(uid))
-                            resolve(context, uid, newNames, newIcons);
+                final Map<Integer, UsageData.Label> newLabels = new HashMap<>();
+                for (Integer uid : perApp.keySet())
+                    if (!labels.containsKey(uid))
+                        newLabels.put(uid, UsageData.label(context, uid));
 
                 handler.post(new Runnable() {
                     @Override
                     public void run() {
                         if (destroyed)
                             return;
-                        data.clear();
-                        data.addAll(result);
-                        names.putAll(newNames);
-                        icons.putAll(newIcons);
-                        render();
+                        results.put(r, result);
+                        apps.put(r, perApp);
+                        labels.putAll(newLabels);
+                        if (r == range)
+                            render();
                     }
                 });
             }
         });
     }
 
-    private Map<Integer, long[]> query(Context context, NetworkStatsManager nsm, long start, long end) {
-        Map<Integer, long[]> map = new HashMap<>();
-        collect(nsm, ConnectivityManager.TYPE_WIFI, null, start, end, map, 0);
-        collect(nsm, ConnectivityManager.TYPE_MOBILE, subscriberId(context), start, end, map, 1);
-        return map;
-    }
-
-    private String subscriberId(Context context) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
-            return null;
-        try {
-            if (context.checkSelfPermission(Manifest.permission.READ_PHONE_STATE)
-                    == PackageManager.PERMISSION_GRANTED) {
-                TelephonyManager tm = (TelephonyManager) context.getSystemService(Context.TELEPHONY_SERVICE);
-                return tm.getSubscriberId();
-            }
-        } catch (Throwable ex) {
-            Log.w(TAG, ex.toString());
-        }
-        return null;
-    }
-
-    private void collect(NetworkStatsManager nsm, int type, String subscriber,
-                         long start, long end, Map<Integer, long[]> map, int index) {
-        NetworkStats stats = null;
-        try {
-            stats = nsm.querySummary(type, subscriber, start, end);
-            NetworkStats.Bucket bucket = new NetworkStats.Bucket();
-            while (stats.hasNextBucket()) {
-                stats.getNextBucket(bucket);
-                long[] values = map.get(bucket.getUid());
-                if (values == null) {
-                    values = new long[2];
-                    map.put(bucket.getUid(), values);
-                }
-                values[index] += bucket.getRxBytes() + bucket.getTxBytes();
-            }
-        } catch (Throwable ex) {
-            Log.e(TAG, ex.toString() + "\n" + Log.getStackTraceString(ex));
-        } finally {
-            if (stats != null)
-                stats.close();
-        }
-    }
-
-    private void resolve(Context context, int uid, Map<Integer, String> outNames,
-                         Map<Integer, Drawable> outIcons) {
-        PackageManager pm = context.getPackageManager();
-        String name = null;
-        Drawable icon = null;
-        try {
-            if (uid == UID_REMOVED)
-                name = getString(R.string.usage_removed);
-            else if (uid == UID_TETHERING)
-                name = getString(R.string.usage_tethering);
-            else if (uid == 0)
-                name = getString(R.string.usage_system);
-            else {
-                String[] packages = pm.getPackagesForUid(uid);
-                if (packages != null && packages.length > 0) {
-                    ApplicationInfo info = pm.getApplicationInfo(packages[0], 0);
-                    name = pm.getApplicationLabel(info).toString();
-                    if (packages.length > 1)
-                        name += " +" + (packages.length - 1);
-                    icon = pm.getApplicationIcon(info);
-                }
-            }
-        } catch (Throwable ex) {
-            Log.w(TAG, ex.toString());
-        }
-        if (name == null)
-            name = "uid " + uid;
-        outNames.put(uid, name);
-        if (icon != null)
-            outIcons.put(uid, icon);
-    }
-
-    private List<Item> items(int forRange) {
-        List<Item> list = new ArrayList<>();
-        if (forRange >= data.size())
-            return list;
-        for (Map.Entry<Integer, long[]> entry : data.get(forRange).entrySet()) {
-            long[] v = entry.getValue();
-            if (v[0] + v[1] <= 0)
-                continue;
-            Item item = new Item();
-            item.uid = entry.getKey();
-            item.name = names.get(item.uid);
-            item.icon = icons.get(item.uid);
-            item.wifi = v[0];
-            item.mobile = v[1];
-            list.add(item);
-        }
-        Collections.sort(list, new Comparator<Item>() {
-            @Override
-            public int compare(Item a, Item b) {
-                return Long.compare(b.total(), a.total());
-            }
-        });
-        return list;
+    private String fmt(long bytes) {
+        return Formatter.formatShortFileSize(this, bytes);
     }
 
     private void render() {
-        List<Item> list = items(range);
-        long wifi = 0;
-        long mobile = 0;
-        for (Item item : list) {
-            wifi += item.wifi;
-            mobile += item.mobile;
-        }
+        UsageData.Result r = results.get(range);
+        if (r == null)
+            return;
 
-        tvTotal.setText(Formatter.formatShortFileSize(this, wifi + mobile));
-        tvSplit.setText(getString(R.string.usage_wifi) + ": " + Formatter.formatShortFileSize(this, wifi) +
-                "   |   " + getString(R.string.usage_mobile) + ": " + Formatter.formatShortFileSize(this, mobile));
+        chart.setData(r.wifi, r.mobile);
+        UsageData.applyAxis(this, chart, r);
+        tvPeriod.setText(UsageData.periodText(this, r));
 
+        donut.setData(r.wifiTotal(), r.mobileTotal(),
+                fmt(r.wifiTotal() + r.mobileTotal()), getString(R.string.usage_total));
+        tvDown.setText(fmt(r.wifiRx + r.mobileRx));
+        tvUp.setText(fmt(r.wifiTx + r.mobileTx));
+        tvMobile.setText(fmt(r.mobileTotal()));
+        tvWifi.setText(fmt(r.wifiTotal()));
+
+        List<UsageData.Item> list = new ArrayList<>();
+        Map<Integer, long[]> perApp = apps.get(range);
+        if (perApp != null)
+            for (Map.Entry<Integer, long[]> entry : perApp.entrySet()) {
+                long[] v = entry.getValue();
+                long wifi = v[0] + v[1];
+                long mobile = v[2] + v[3];
+                if (wifi + mobile <= 0)
+                    continue;
+                UsageData.Item item = new UsageData.Item();
+                item.uid = entry.getKey();
+                UsageData.Label label = labels.get(item.uid);
+                item.name = (label == null ? "uid " + item.uid : label.name);
+                item.icon = (label == null ? null : label.icon);
+                item.wifi = wifi;
+                item.mobile = mobile;
+                list.add(item);
+            }
+        Collections.sort(list, new Comparator<UsageData.Item>() {
+            @Override
+            public int compare(UsageData.Item a, UsageData.Item b) {
+                return Long.compare(b.total(), a.total());
+            }
+        });
+
+        adapter.setMax(list.isEmpty() ? 1 : list.get(0).total());
         adapter.clear();
         adapter.addAll(list);
         adapter.notifyDataSetChanged();
         tvEmpty.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
-    private void showDetails(Item selected) {
-        if (selected == null)
-            return;
-        String[] labels = new String[]{
-                getString(R.string.usage_today),
-                getString(R.string.usage_week),
-                getString(R.string.usage_month)};
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < 3; i++) {
-            long wifi = 0;
-            long mobile = 0;
-            if (i < data.size()) {
-                long[] v = data.get(i).get(selected.uid);
-                if (v != null) {
-                    wifi = v[0];
-                    mobile = v[1];
-                }
-            }
-            sb.append(labels[i]).append(": ")
-                    .append(Formatter.formatShortFileSize(this, wifi + mobile)).append('\n')
-                    .append("   ").append(getString(R.string.usage_wifi)).append(" ")
-                    .append(Formatter.formatShortFileSize(this, wifi))
-                    .append("  |  ").append(getString(R.string.usage_mobile)).append(" ")
-                    .append(Formatter.formatShortFileSize(this, mobile)).append("\n\n");
-        }
-        new AlertDialog.Builder(this)
-                .setTitle(selected.name)
-                .setMessage(sb.toString().trim())
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
-    }
+    private class ItemAdapter extends ArrayAdapter<UsageData.Item> {
+        private long max = 1;
 
-    private class ItemAdapter extends ArrayAdapter<Item> {
         ItemAdapter(Context context) {
             super(context, 0);
+        }
+
+        void setMax(long max) {
+            this.max = Math.max(1, max);
         }
 
         @Override
         public View getView(int position, View convertView, ViewGroup parent) {
             if (convertView == null)
                 convertView = LayoutInflater.from(getContext()).inflate(R.layout.usage_item, parent, false);
-            Item item = getItem(position);
+            UsageData.Item item = getItem(position);
+
             ImageView ivIcon = convertView.findViewById(R.id.ivIcon);
             TextView tvName = convertView.findViewById(R.id.tvName);
             TextView tvDetail = convertView.findViewById(R.id.tvDetail);
             TextView tvItemTotal = convertView.findViewById(R.id.tvItemTotal);
+            ProgressBar pbShare = convertView.findViewById(R.id.pbShare);
 
             if (item.icon != null)
                 ivIcon.setImageDrawable(item.icon);
             else
                 ivIcon.setImageResource(android.R.drawable.sym_def_app_icon);
             tvName.setText(item.name);
-            tvDetail.setText(getString(R.string.usage_wifi) + " " + Formatter.formatShortFileSize(getContext(), item.wifi) +
-                    "  |  " + getString(R.string.usage_mobile) + " " + Formatter.formatShortFileSize(getContext(), item.mobile));
-            tvItemTotal.setText(Formatter.formatShortFileSize(getContext(), item.total()));
+            tvItemTotal.setText(fmt(item.total()));
+            tvDetail.setText(getString(R.string.usage_wifi) + " " + fmt(item.wifi) +
+                    "  |  " + getString(R.string.usage_mobile) + " " + fmt(item.mobile));
+            pbShare.setMax(1000);
+            pbShare.setProgress((int) (1000L * item.total() / max));
             return convertView;
         }
     }

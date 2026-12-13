@@ -7,10 +7,24 @@
     <string name="usage_month">30 يومًا</string>
     <string name="usage_wifi">واي فاي</string>
     <string name="usage_mobile">بيانات الجوال</string>
+    <string name="usage_total">الإجمالي</string>
+    <string name="usage_download">تنزيل</string>
+    <string name="usage_upload">رفع</string>
+    <string name="usage_all_networks">الجوال والواي فاي</string>
     <string name="usage_empty">لا يوجد استهلاك مسجل في هذه الفترة</string>
     <string name="usage_removed">تطبيقات محذوفة</string>
     <string name="usage_tethering">نقطة الاتصال / المشاركة</string>
     <string name="usage_system">النظام</string>
     <string name="usage_permission_text">لعرض استهلاك الإنترنت، فعّل هذا التطبيق من \"الوصول إلى بيانات الاستخدام\" في الإعدادات.</string>
     <string name="usage_permission_button">فتح الإعدادات</string>
+    <string name="usage_firewall">جدار الحماية</string>
+    <string name="usage_fw_allowed">الاتصال بالشبكة مسموح</string>
+    <string name="usage_fw_partial">الاتصال محظور جزئيًا</string>
+    <string name="usage_fw_blocked">الاتصال بالشبكة محظور</string>
+    <string name="usage_block_wifi">حظر الواي فاي</string>
+    <string name="usage_block_mobile">حظر بيانات الجوال</string>
+    <string name="usage_app_info">معلومات التطبيق</string>
+    <string name="usage_app_info_sub">الأذونات والإشعارات والتخزين وتفاصيل أخرى</string>
+    <string name="usage_first_installed">تاريخ التثبيت</string>
+    <string name="usage_last_updated">آخر تحديث</string>
 </resources>

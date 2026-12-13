@@ -126,6 +126,16 @@
         </activity>
 
         <activity
+            android:name=".ActivityUsageApp"
+            android:configChanges="orientation|screenSize"
+            android:label="@string/usage_title"
+            android:parentActivityName=".ActivityUsage">
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value=".ActivityUsage" />
+        </activity>
+
+        <activity
             android:name=".ActivityUsage"
             android:configChanges="orientation|screenSize"
             android:label="@string/usage_title"
